@@ -3,6 +3,7 @@ require "spec_helper"
 require "./spec/support/features/pq_helpers"
 require "capybara/rspec"
 require "capybara/rails"
+require "./spec/support/features/chrome_storage_reset"
 
 Capybara.register_driver :headless_chrome do |app|
   options = Selenium::WebDriver::Chrome::Options.new

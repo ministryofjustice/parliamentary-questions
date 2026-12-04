@@ -59,11 +59,9 @@ class LogStuff
   end
 
   %w[fatal error warn info debug].each do |severity|
-    eval <<-ERROR, nil, __FILE__, __LINE__ + 1 # rubocop:disable Security/Eval
-      def self.#{severity}(*args, &block)
-        self.log(:#{severity}, *args, &block )
-      end
-    ERROR
+    define_singleton_method(severity) do |*args, &block|
+      log(severity.to_sym, *args, &block)
+    end
   end
 
   # def self.tag(*tags, &block)
