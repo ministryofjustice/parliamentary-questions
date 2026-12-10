@@ -164,28 +164,50 @@ describe PQAImportRun, type: :model do
   end
 
   describe ".ready_for_early_bird" do
+    let(:freeze_time) { Time.zone.local(2015, 5, 7, 10, 1, 33) }
+
     it "returns true when last import was today and valid" do
-      # today, valid
-      FactoryBot.create(:pqa_import_run, start_time: 1.hour.ago, end_time: 1.hour.ago, num_created: 3, num_updated: 4, status: "OK")
-      expect(described_class.ready_for_early_bird).to be true
+      Timecop.freeze(freeze_time) do
+        FactoryBot.create(:pqa_import_run, start_time: 1.hour.ago, end_time: 1.hour.ago, num_created: 3, num_updated: 4, status: "OK")
+        expect(described_class.ready_for_early_bird).to be true
+      end
+    end
+
+    it "returns true when last import was in the first hour of a BST day" do
+      # 00:15 BST is 23:15 UTC the previous day, but is still today in London
+      Timecop.freeze(Time.zone.local(2015, 5, 7, 0, 30, 0)) do
+        FactoryBot.create(:pqa_import_run, start_time: 15.minutes.ago, end_time: 15.minutes.ago, num_created: 3, num_updated: 4, status: "OK")
+        expect(described_class.ready_for_early_bird).to be true
+      end
     end
 
     it "returns false when last import was not today" do
-      # yesterday, valid
-      FactoryBot.create(:pqa_import_run, start_time: 1.day.ago, end_time: 1.hour.ago, num_created: 3, num_updated: 4, status: "OK")
-      expect(described_class.ready_for_early_bird).to be false
+      Timecop.freeze(freeze_time) do
+        FactoryBot.create(:pqa_import_run, start_time: 1.day.ago, end_time: 1.hour.ago, num_created: 3, num_updated: 4, status: "OK")
+        expect(described_class.ready_for_early_bird).to be false
+      end
     end
 
-    it "returns false when last import was not valid" do
-      # today, failed
-      FactoryBot.create(:pqa_import_run, start_time: 1.hour.ago, end_time: 1.hour.ago, num_created: 3, num_updated: 4, status: "Failure")
-      expect(described_class.ready_for_early_bird).to be false
+    it "returns false when the only import today failed and the last successful import was not today" do
+      Timecop.freeze(freeze_time) do
+        FactoryBot.create(:pqa_import_run, start_time: 1.day.ago, end_time: 1.day.ago, num_created: 3, num_updated: 4, status: "OK")
+        FactoryBot.create(:pqa_import_run, start_time: 1.hour.ago, end_time: 1.hour.ago, num_created: 0, num_updated: 0, status: "Failure")
+        expect(described_class.ready_for_early_bird).to be false
+      end
+    end
+
+    it "returns false when there have been no successful imports" do
+      Timecop.freeze(freeze_time) do
+        FactoryBot.create(:pqa_import_run, start_time: 1.hour.ago, end_time: 1.hour.ago, num_created: 0, num_updated: 0, status: "Failure")
+        expect(described_class.ready_for_early_bird).to be false
+      end
     end
 
     it "returns false when last import was OK_with_errors" do
-      # today, failed
-      FactoryBot.create(:pqa_import_run, start_time: 1.hour.ago, end_time: 1.hour.ago, num_created: 3, num_updated: 4, status: "OK_with_errors")
-      expect(described_class.ready_for_early_bird).to be false
+      Timecop.freeze(freeze_time) do
+        FactoryBot.create(:pqa_import_run, start_time: 1.hour.ago, end_time: 1.hour.ago, num_created: 3, num_updated: 4, status: "OK_with_errors")
+        expect(described_class.ready_for_early_bird).to be false
+      end
     end
   end
 end

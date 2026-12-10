@@ -62,18 +62,8 @@ class PQAImportRun < ApplicationRecord
   end
 
   def self.ready_for_early_bird
-    return false if last_import_time_utc < Time.zone.today
+    return false if last_import_time_utc < Time.zone.today.beginning_of_day
 
-    rec = successful.order(:start_time).last
-    case rec.status
-    when "Failed"
-      false
-    when "OK_with_errors"
-      false
-    when "OK"
-      true
-    else
-      false
-    end
+    successful.order(:start_time).last.status == "OK"
   end
 end
